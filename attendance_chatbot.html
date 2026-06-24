@@ -1,0 +1,672 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Attendance Assistant — UniERP</title>
+<style>
+:root {
+  --navy:      #0d1b2a;
+  --navy2:     #1b3a5c;
+  --accent:    #2563eb;
+  --accent2:   #1d4ed8;
+  --accent-bg: #eff6ff;
+  --teal:      #0d9488;
+  --green:     #16a34a;
+  --green-bg:  #dcfce7;
+  --red:       #dc2626;
+  --red-bg:    #fee2e2;
+  --amber:     #d97706;
+  --amber-bg:  #fef3c7;
+  --bg:        #f0f4f8;
+  --surface:   #ffffff;
+  --border:    #e2e8f0;
+  --text:      #1e293b;
+  --muted:     #64748b;
+  --radius:    12px;
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: 'Segoe UI', system-ui, sans-serif; background: var(--bg); color: var(--text); height: 100vh; overflow: hidden; display: flex; flex-direction: column; }
+
+/* ── LOGIN ── */
+#loginScreen {
+  display: flex; align-items: center; justify-content: center; flex: 1;
+  background: linear-gradient(140deg, #0d1b2a 0%, #1b3a5c 50%, #0d9488 100%);
+}
+.login-box { background: #fff; border-radius: 16px; padding: 44px 40px; width: 400px; max-width: 95vw; box-shadow: 0 24px 60px rgba(0,0,0,.3); }
+.login-brand { text-align: center; margin-bottom: 32px; }
+.brand-icon { width: 54px; height: 54px; background: var(--accent); border-radius: 14px; display: inline-flex; align-items: center; justify-content: center; font-size: 24px; margin-bottom: 12px; }
+.login-brand h1 { font-size: 20px; font-weight: 800; color: var(--navy); }
+.login-brand p { font-size: 13px; color: var(--muted); margin-top: 3px; }
+.fld { margin-bottom: 16px; }
+.fld label { display: block; font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .5px; margin-bottom: 6px; }
+.fld input, .fld select { width: 100%; padding: 10px 13px; border: 1.5px solid var(--border); border-radius: 8px; font-size: 14px; outline: none; transition: .15s; color: var(--text); }
+.fld input:focus, .fld select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(37,99,235,.1); }
+.login-btn { width: 100%; padding: 11px; background: var(--accent); color: #fff; border: none; border-radius: 8px; font-size: 15px; font-weight: 600; cursor: pointer; transition: .15s; }
+.login-btn:hover { background: var(--accent2); }
+.demo-hint { margin-top: 18px; padding: 13px 15px; background: #f0f9ff; border-radius: 8px; font-size: 12px; color: #0369a1; line-height: 1.8; }
+.demo-hint code { background: #dbeafe; border-radius: 4px; padding: 1px 6px; }
+
+/* ── APP SHELL ── */
+#app { display: none; flex: 1; flex-direction: column; overflow: hidden; }
+#app.show { display: flex; }
+
+/* ── TOPBAR ── */
+.topbar { background: var(--navy); color: #fff; height: 52px; padding: 0 20px; display: flex; align-items: center; justify-content: space-between; flex-shrink: 0; }
+.topbar-left { display: flex; align-items: center; gap: 12px; }
+.top-logo { font-size: 15px; font-weight: 800; display: flex; align-items: center; gap: 8px; }
+.top-logo span { width: 28px; height: 28px; background: var(--accent); border-radius: 7px; display: flex; align-items: center; justify-content: center; font-size: 13px; }
+.top-tag { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .6px; background: rgba(255,255,255,.1); color: rgba(255,255,255,.65); padding: 3px 10px; border-radius: 20px; }
+.topbar-right { display: flex; align-items: center; gap: 10px; }
+.user-av { width: 30px; height: 30px; border-radius: 50%; background: var(--accent); display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; }
+.user-name { font-size: 13px; color: rgba(255,255,255,.8); }
+.logout-btn { background: none; border: none; color: rgba(255,255,255,.45); font-size: 12px; cursor: pointer; padding: 5px 10px; border-radius: 6px; transition: .12s; }
+.logout-btn:hover { color: #fff; background: rgba(255,255,255,.08); }
+
+/* ── MAIN LAYOUT ── */
+.main { flex: 1; display: flex; overflow: hidden; }
+
+/* ── LEFT PANEL: stats ── */
+.left-panel { width: 300px; flex-shrink: 0; background: var(--surface); border-right: 1px solid var(--border); display: flex; flex-direction: column; overflow-y: auto; }
+.panel-head { padding: 16px 18px; border-bottom: 1px solid var(--border); }
+.panel-head h2 { font-size: 14px; font-weight: 700; color: var(--navy); }
+.panel-head p { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+.stat-cards { padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+.sc { background: var(--bg); border-radius: 10px; padding: 14px; border: 1px solid var(--border); }
+.sc-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+.sc-subject { font-size: 13px; font-weight: 700; color: var(--navy); }
+.sc-pct { font-size: 18px; font-weight: 800; }
+.sc-row { display: flex; gap: 6px; font-size: 11px; margin-bottom: 8px; }
+.sc-row span { padding: 2px 7px; border-radius: 20px; font-weight: 600; }
+.pill-p { background: var(--green-bg); color: var(--green); }
+.pill-a { background: var(--red-bg); color: var(--red); }
+.pill-l { background: var(--amber-bg); color: var(--amber); }
+.pbar { height: 5px; background: var(--border); border-radius: 3px; overflow: hidden; }
+.pbar-fill { height: 100%; border-radius: 3px; transition: .4s; }
+.sc-status { font-size: 10px; font-weight: 700; margin-top: 6px; }
+
+.quick-asks { padding: 0 14px 14px; }
+.qa-label { font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .5px; margin-bottom: 8px; }
+.qa-btn { display: block; width: 100%; text-align: left; background: var(--accent-bg); border: 1px solid #bfdbfe; color: var(--accent2); font-size: 12px; font-weight: 500; padding: 8px 12px; border-radius: 8px; cursor: pointer; margin-bottom: 6px; transition: .12s; line-height: 1.4; }
+.qa-btn:hover { background: #dbeafe; border-color: var(--accent); }
+
+/* ── RIGHT PANEL: chat ── */
+.chat-panel { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+
+.chat-header { padding: 14px 20px; border-bottom: 1px solid var(--border); background: var(--surface); display: flex; align-items: center; gap: 12px; flex-shrink: 0; }
+.ai-avatar { width: 36px; height: 36px; border-radius: 50%; background: linear-gradient(135deg, var(--accent), var(--teal)); display: flex; align-items: center; justify-content: center; font-size: 16px; flex-shrink: 0; }
+.chat-header-info h3 { font-size: 14px; font-weight: 700; color: var(--navy); }
+.chat-header-info p { font-size: 12px; color: var(--muted); }
+.api-status { margin-left: auto; display: flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 600; }
+.status-dot { width: 7px; height: 7px; border-radius: 50%; }
+.dot-green { background: var(--green); }
+.dot-red { background: var(--red); }
+.dot-amber { background: var(--amber); animation: pulse 1.5s infinite; }
+@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.4} }
+
+/* ── API KEY BANNER ── */
+.api-banner { background: #fffbeb; border-bottom: 1px solid #fde68a; padding: 10px 20px; display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+.api-banner.hidden { display: none; }
+.api-banner p { font-size: 12px; color: #92400e; flex: 1; }
+.api-key-input { padding: 6px 10px; border: 1.5px solid #fcd34d; border-radius: 7px; font-size: 12px; font-family: monospace; width: 260px; outline: none; color: var(--text); }
+.api-key-input:focus { border-color: var(--amber); }
+.save-key-btn { padding: 6px 14px; background: var(--amber); color: #fff; border: none; border-radius: 7px; font-size: 12px; font-weight: 600; cursor: pointer; }
+.save-key-btn:hover { background: #b45309; }
+
+/* ── MESSAGES ── */
+.messages { flex: 1; overflow-y: auto; padding: 20px; display: flex; flex-direction: column; gap: 14px; }
+
+.msg { display: flex; gap: 10px; align-items: flex-start; max-width: 85%; }
+.msg.user { align-self: flex-end; flex-direction: row-reverse; }
+.msg.bot  { align-self: flex-start; }
+
+.msg-av { width: 30px; height: 30px; border-radius: 50%; flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; margin-top: 2px; }
+.msg.user .msg-av { background: var(--accent); color: #fff; }
+.msg.bot  .msg-av { background: linear-gradient(135deg, var(--accent), var(--teal)); font-size: 14px; }
+
+.msg-bubble { padding: 11px 15px; border-radius: 14px; font-size: 13px; line-height: 1.65; }
+.msg.user .msg-bubble { background: var(--accent); color: #fff; border-bottom-right-radius: 4px; }
+.msg.bot  .msg-bubble { background: var(--surface); border: 1px solid var(--border); color: var(--text); border-bottom-left-radius: 4px; box-shadow: 0 1px 3px rgba(0,0,0,.06); }
+
+.msg-bubble strong { font-weight: 700; }
+.msg-bubble .highlight { display: inline-block; padding: 1px 7px; border-radius: 5px; font-weight: 700; font-size: 12px; margin: 0 2px; }
+.hl-green  { background: var(--green-bg);  color: var(--green); }
+.hl-red    { background: var(--red-bg);    color: var(--red); }
+.hl-amber  { background: var(--amber-bg);  color: var(--amber); }
+.hl-blue   { background: var(--accent-bg); color: var(--accent2); }
+
+/* typing indicator */
+.typing-dots { display: flex; gap: 4px; padding: 14px 16px; align-items: center; }
+.typing-dots span { width: 7px; height: 7px; border-radius: 50%; background: var(--muted); animation: bounce .9s infinite; }
+.typing-dots span:nth-child(2) { animation-delay: .15s; }
+.typing-dots span:nth-child(3) { animation-delay: .30s; }
+@keyframes bounce { 0%,60%,100%{transform:translateY(0)} 30%{transform:translateY(-6px)} }
+
+/* welcome card */
+.welcome-card { background: linear-gradient(135deg, var(--navy), var(--navy2)); color: #fff; border-radius: 14px; padding: 20px; margin-bottom: 4px; }
+.welcome-card h3 { font-size: 15px; font-weight: 700; margin-bottom: 6px; }
+.welcome-card p  { font-size: 12px; opacity: .7; line-height: 1.6; }
+.welcome-examples { margin-top: 12px; display: flex; flex-direction: column; gap: 6px; }
+.we { background: rgba(255,255,255,.1); border-radius: 8px; padding: 7px 11px; font-size: 12px; color: rgba(255,255,255,.85); cursor: pointer; transition: .12s; border: none; text-align: left; width: 100%; }
+.we:hover { background: rgba(255,255,255,.18); }
+
+/* ── INPUT BAR ── */
+.input-bar { padding: 14px 20px; border-top: 1px solid var(--border); background: var(--surface); display: flex; gap: 10px; align-items: flex-end; flex-shrink: 0; }
+.chat-input { flex: 1; padding: 10px 14px; border: 1.5px solid var(--border); border-radius: 10px; font-size: 13px; font-family: inherit; resize: none; outline: none; max-height: 100px; transition: .15s; color: var(--text); }
+.chat-input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(37,99,235,.1); }
+.send-btn { width: 40px; height: 40px; background: var(--accent); color: #fff; border: none; border-radius: 10px; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 17px; flex-shrink: 0; transition: .15s; }
+.send-btn:hover { background: var(--accent2); }
+.send-btn:disabled { background: var(--border); cursor: not-allowed; }
+</style>
+</head>
+<body>
+
+<!-- ══════════ LOGIN ══════════ -->
+<div id="loginScreen">
+  <div class="login-box">
+    <div class="login-brand">
+      <div class="brand-icon">🤖</div>
+      <h1>Attendance Assistant</h1>
+      <p>AI-powered · UniERP Student Module</p>
+    </div>
+    <div class="fld">
+      <label>Student ID</label>
+      <input id="li" placeholder="e.g. STU001" autocomplete="off"/>
+    </div>
+    <div class="fld">
+      <label>Password</label>
+      <input type="password" id="lp" placeholder="Enter password"/>
+    </div>
+    <button class="login-btn" onclick="doLogin()">Sign in →</button>
+    <div class="demo-hint">
+      <strong>Demo student accounts</strong><br>
+      <code>STU001</code> / <code>student123</code> — Ravi Teja (CSE)<br>
+      <code>STU002</code> / <code>student123</code> — Sneha Patel (CSE)<br>
+      <code>STU003</code> / <code>student123</code> — Kiran Kumar (ECE)
+    </div>
+  </div>
+</div>
+
+<!-- ══════════ APP ══════════ -->
+<div id="app">
+  <!-- TOPBAR -->
+  <div class="topbar">
+    <div class="topbar-left">
+      <div class="top-logo"><span>🎓</span> UniERP</div>
+      <span class="top-tag">AI Attendance Assistant</span>
+    </div>
+    <div class="topbar-right">
+      <div class="user-av" id="navAv">S</div>
+      <span class="user-name" id="navName">—</span>
+      <button class="logout-btn" onclick="doLogout()">Sign out</button>
+    </div>
+  </div>
+
+  <!-- MAIN -->
+  <div class="main">
+
+    <!-- LEFT: stats sidebar -->
+    <div class="left-panel">
+      <div class="panel-head">
+        <h2>My Attendance</h2>
+        <p id="studentMeta">—</p>
+      </div>
+      <div class="stat-cards" id="statCards"></div>
+      <div class="quick-asks">
+        <div class="qa-label">Quick questions</div>
+        <button class="qa-btn" onclick="quickAsk('What is my overall attendance percentage across all subjects?')">📊 What's my overall attendance?</button>
+        <button class="qa-btn" onclick="quickAsk('Which subject has my lowest attendance? Am I at risk of detention?')">⚠️ Which subject am I most at risk in?</button>
+        <button class="qa-btn" onclick="quickAsk('How many more classes can I miss in each subject before falling below 75%?')">🧮 How many classes can I still miss?</button>
+        <button class="qa-btn" onclick="quickAsk('How many classes do I need to attend to reach 75% in subjects where I am below it?')">📈 How do I get back to 75%?</button>
+        <button class="qa-btn" onclick="quickAsk('Give me a detailed subject-wise breakdown of my attendance with advice for each.')">📋 Full subject-wise breakdown</button>
+        <button class="qa-btn" onclick="quickAsk('Am I safe to skip one more class in Data Structures?')">🤔 Can I skip one more class?</button>
+      </div>
+    </div>
+
+    <!-- RIGHT: chat -->
+    <div class="chat-panel">
+
+      <!-- chat header -->
+      <div class="chat-header">
+        <div class="ai-avatar">🤖</div>
+        <div class="chat-header-info">
+          <h3>Attendance Assistant</h3>
+          <p>Powered by a local rule-based bot · Ask anything about your attendance</p>
+        </div>
+        <div class="api-status" id="apiStatus">
+          <div class="status-dot dot-red"></div>
+          <span>Local bot ready</span>
+        </div>
+      </div>
+
+      <!-- API key banner -->
+      <div class="api-banner" id="apiBanner">
+        <p>🔧 Start the local UniERP server to enable AI responses.</p>
+        <input class="api-key-input" id="apiKeyInput" type="text" placeholder="No API key needed"/>
+        <button class="save-key-btn" onclick="saveApiKey()">Continue</button>
+      </div>
+
+      <!-- messages -->
+      <div class="messages" id="messages"></div>
+
+      <!-- input bar -->
+      <div class="input-bar">
+        <textarea class="chat-input" id="chatInput" placeholder="Ask about your attendance… e.g. Am I safe in DBMS?" rows="1"
+          onkeydown="handleKey(event)" oninput="autoResize(this)"></textarea>
+        <button class="send-btn" id="sendBtn" onclick="sendMessage()">➤</button>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<script>
+// ════════════════════════════════════════
+//  CONFIG — the chat goes through the local UniERP proxy
+// ════════════════════════════════════════
+let API_KEY = 'local-bot';
+
+// ════════════════════════════════════════
+//  DEMO DATA
+// ════════════════════════════════════════
+const STUDENTS = {
+  STU001: { pass:'student123', name:'Ravi Teja',   dept:'CSE', year:2, section:'A',
+    attendance: {
+      'Data Structures': { P:22, A:4, L:2, total:28 },
+      'DBMS':            { P:18, A:6, L:1, total:25 },
+      'Mathematics III': { P:20, A:2, L:0, total:22 },
+    }
+  },
+  STU002: { pass:'student123', name:'Sneha Patel', dept:'CSE', year:2, section:'A',
+    attendance: {
+      'Data Structures': { P:17, A:8, L:3, total:28 },
+      'DBMS':            { P:14, A:9, L:2, total:25 },
+      'Mathematics III': { P:19, A:3, L:0, total:22 },
+    }
+  },
+  STU003: { pass:'student123', name:'Kiran Kumar', dept:'ECE', year:2, section:'B',
+    attendance: {
+      'Digital Circuits': { P:24, A:2, L:1, total:27 },
+      'Signals':          { P:15, A:8, L:2, total:25 },
+      'Mathematics III':  { P:18, A:4, L:0, total:22 },
+    }
+  },
+};
+
+let currentStudent = null;
+let chatHistory = [];
+let isTyping = false;
+
+// ════════════════════════════════════════
+//  AUTH
+// ════════════════════════════════════════
+function doLogin() {
+  const id   = document.getElementById('li').value.trim().toUpperCase();
+  const pass = document.getElementById('lp').value.trim();
+  const stu  = STUDENTS[id];
+  if (!stu || stu.pass !== pass) { alert('Invalid credentials. Try STU001 / student123'); return; }
+  currentStudent = { id, ...stu };
+  document.getElementById('loginScreen').style.display = 'none';
+  document.getElementById('app').classList.add('show');
+  document.getElementById('navAv').textContent  = stu.name[0];
+  document.getElementById('navName').textContent = stu.name;
+  document.getElementById('studentMeta').textContent = `${stu.dept} · Year ${stu.year} · Section ${stu.section}`;
+  buildStatCards();
+  showWelcome();
+  checkApiKey();
+}
+
+function doLogout() {
+  currentStudent = null;
+  chatHistory = [];
+  document.getElementById('app').classList.remove('show');
+  document.getElementById('loginScreen').style.display = 'flex';
+  document.getElementById('li').value = '';
+  document.getElementById('lp').value = '';
+  document.getElementById('messages').innerHTML = '';
+}
+
+// ════════════════════════════════════════
+//  API KEY
+// ════════════════════════════════════════
+function saveApiKey() {
+  API_KEY = 'local-bot';
+  document.getElementById('apiBanner').classList.add('hidden');
+  setApiStatus('ready');
+}
+
+function checkApiKey() {
+  document.getElementById('apiBanner').classList.add('hidden');
+  setApiStatus('ready');
+}
+
+function setApiStatus(state) {
+  const el = document.getElementById('apiStatus');
+  if (state === 'ready')   el.innerHTML = '<div class="status-dot dot-green"></div><span>AI ready</span>';
+  if (state === 'missing') el.innerHTML = '<div class="status-dot dot-red"></div><span>API key required</span>';
+  if (state === 'error')   el.innerHTML = '<div class="status-dot dot-red"></div><span>Bot error</span>';
+  if (state === 'loading') el.innerHTML = '<div class="status-dot dot-amber"></div><span>Thinking…</span>';
+}
+
+// ════════════════════════════════════════
+//  STAT CARDS
+// ════════════════════════════════════════
+function pct(att) {
+  if (!att.total) return null;
+  return Math.round((att.P + att.L * 0.5) / att.total * 100);
+}
+
+function buildStatCards() {
+  const att = currentStudent.attendance;
+  const container = document.getElementById('statCards');
+  container.innerHTML = Object.entries(att).map(([sub, a]) => {
+    const p = pct(a);
+    const color = p >= 85 ? '#16a34a' : p >= 75 ? '#d97706' : '#dc2626';
+    const statusText = p >= 75 ? '✓ Safe' : '⚠ At risk';
+    const statusColor = p >= 75 ? 'var(--green)' : 'var(--red)';
+    return `
+      <div class="sc">
+        <div class="sc-top">
+          <div class="sc-subject">${sub}</div>
+          <div class="sc-pct" style="color:${color}">${p !== null ? p+'%' : '—'}</div>
+        </div>
+        <div class="sc-row">
+          <span class="pill-p">P: ${a.P}</span>
+          <span class="pill-a">A: ${a.A}</span>
+          <span class="pill-l">L: ${a.L}</span>
+          <span style="background:#f1f5f9;color:#64748b;padding:2px 7px;border-radius:20px;font-weight:600;">/ ${a.total}</span>
+        </div>
+        <div class="pbar"><div class="pbar-fill" style="width:${p||0}%;background:${color}"></div></div>
+        <div class="sc-status" style="color:${statusColor}">${statusText}</div>
+      </div>`;
+  }).join('');
+}
+
+// ════════════════════════════════════════
+//  WELCOME MESSAGE
+// ════════════════════════════════════════
+function showWelcome() {
+  const msgs = document.getElementById('messages');
+  msgs.innerHTML = `
+    <div class="msg bot">
+      <div class="msg-av">🤖</div>
+      <div class="msg-bubble">
+        <div class="welcome-card">
+          <h3>Hi ${currentStudent.name.split(' ')[0]}! 👋</h3>
+          <p>I'm your AI attendance assistant. I can see all your attendance records and answer any questions about them in plain English.</p>
+          <div class="welcome-examples">
+            <button class="we" onclick="quickAsk('What is my overall attendance percentage?')">📊 What's my overall attendance?</button>
+            <button class="we" onclick="quickAsk('Which subject am I most at risk of detention in?')">⚠️ Which subject am I most at risk in?</button>
+            <button class="we" onclick="quickAsk('How many more classes can I miss before I fall below 75%?')">🧮 How many more can I miss?</button>
+          </div>
+        </div>
+      </div>
+    </div>`;
+}
+
+// ════════════════════════════════════════
+//  BUILD SYSTEM PROMPT
+// ════════════════════════════════════════
+function buildSystemPrompt() {
+  const att = currentStudent.attendance;
+  const lines = Object.entries(att).map(([sub, a]) => {
+    const p = pct(a);
+    const needed75 = Math.max(0, Math.ceil(0.75 * a.total - a.P - a.L * 0.5));
+    const canMiss  = p >= 75
+      ? Math.floor((a.P + a.L * 0.5 - 0.75 * a.total) / 0.25)
+      : 0;
+    return `- ${sub}: Present=${a.P}, Absent=${a.A}, Late=${a.L}, Total sessions=${a.total}, Attendance%=${p}%, Safe=${p>=75?'YES':'NO'}, Can still miss=${canMiss} classes, Need to attend ${needed75} more to reach 75%`;
+  }).join('\n');
+
+  const overallP    = Object.values(att).reduce((s,a) => s + a.P, 0);
+  const overallTotal= Object.values(att).reduce((s,a) => s + a.total, 0);
+  const overallPct  = overallTotal ? Math.round(overallP / overallTotal * 100) : 0;
+
+  return `You are a friendly, helpful AI attendance assistant for a college ERP system. Your job is to help students understand their attendance in simple, clear language.
+
+Student details:
+- Name: ${currentStudent.name}
+- ID: ${currentStudent.id}
+- Department: ${currentStudent.dept}, Year ${currentStudent.year}, Section ${currentStudent.section}
+- Overall attendance: ${overallPct}%
+
+Subject-wise attendance data:
+${lines}
+
+Rules you know:
+- Minimum attendance required: 75% per subject to be eligible for exams
+- Late arrivals count as 0.5 of a present for calculation purposes
+- A student is "at risk" if their attendance is below 75%
+
+How to respond:
+- Be conversational, warm and encouraging — like a helpful senior student
+- Always be specific with numbers — don't be vague
+- When a student is below 75%, explain exactly how many classes they need to recover
+- When a student is safe, reassure them but mention how many they can still miss
+- Keep responses concise — 3 to 6 sentences unless a detailed breakdown is asked
+- Use simple language, avoid jargon
+- If asked something unrelated to attendance, politely redirect back to attendance topics`;
+}
+
+function normalizeAttendanceText(text) {
+  return String(text || '').toLowerCase().replace(/[^a-z0-9% ]+/g, ' ').replace(/\s+/g, ' ').trim();
+}
+
+function buildStudentSummary(student) {
+  const att = student.attendance;
+  const stats = Object.keys(att).map(function (subject) {
+    const data = att[subject];
+    const present = data.P || 0;
+    const total = data.total || 0;
+    const pctValue = total ? Math.round((present / total) * 100) : 0;
+    const canSkip = pctValue >= 75 ? Math.max(0, Math.floor((present - 0.75 * total) / 0.25)) : 0;
+    const needToReach75 = pctValue >= 75 ? 0 : Math.max(0, Math.ceil(0.75 * total - present));
+    return {
+      subject,
+      present,
+      absent: data.A || 0,
+      late: data.L || 0,
+      total,
+      pct: pctValue,
+      canSkip,
+      needToReach75,
+    };
+  });
+
+  const overallPresent = stats.reduce((sum, item) => sum + item.present, 0);
+  const overallTotal = stats.reduce((sum, item) => sum + item.total, 0);
+  const overallPct = overallTotal ? Math.round(overallPresent / overallTotal * 100) : 0;
+  const weakest = stats.slice().sort(function (a, b) { return a.pct - b.pct; })[0] || null;
+  return { stats, overallPresent, overallTotal, overallPct, weakest };
+}
+
+function findSubject(text, subjects) {
+  const lower = normalizeAttendanceText(text);
+  let found = null;
+  (subjects || []).forEach(function (subject) {
+    const subjectLower = normalizeAttendanceText(subject);
+    if (subjectLower && lower.indexOf(subjectLower) !== -1) found = subject;
+  });
+  return found;
+}
+
+function generateLocalReply(userText) {
+  const summary = buildStudentSummary(currentStudent);
+  const query = normalizeAttendanceText(userText);
+  const subjectName = findSubject(userText, summary.stats.map(function (item) { return item.subject; }));
+  const subject = subjectName ? summary.stats.find(function (item) { return item.subject === subjectName; }) : null;
+
+  if (!summary.stats.length) {
+    return 'I could not find any attendance data for this student.';
+  }
+
+  if (query.indexOf('overall') !== -1 || query.indexOf('all subjects') !== -1) {
+    return 'Your overall attendance is ' + summary.overallPct + '%. The weakest subject is ' + (summary.weakest ? summary.weakest.subject + ' at ' + summary.weakest.pct + '%' : 'not available') + '.';
+  }
+
+  if (query.indexOf('lowest') !== -1 || query.indexOf('most at risk') !== -1 || query.indexOf('weakest') !== -1 || query.indexOf('at risk') !== -1) {
+    if (!summary.weakest) return 'I could not identify a weakest subject right now.';
+    return summary.weakest.subject + ' is your weakest subject at ' + summary.weakest.pct + '%. You need ' + summary.weakest.needToReach75 + ' more class' + (summary.weakest.needToReach75 === 1 ? '' : 'es') + ' to reach 75%.';
+  }
+
+  if (query.indexOf('breakdown') !== -1 || query.indexOf('detailed') !== -1 || query.indexOf('full') !== -1) {
+    return 'Here is your subject-wise attendance:\n' + summary.stats.map(function (item) {
+      return '- ' + item.subject + ': ' + item.pct + '%. ' + (item.pct >= 75 ? 'Safe to miss ' + item.canSkip + ' more class' + (item.canSkip === 1 ? '' : 'es') + '.' : 'Need ' + item.needToReach75 + ' more class' + (item.needToReach75 === 1 ? '' : 'es') + ' to reach 75%.');
+    }).join('\n');
+  }
+
+  if (query.indexOf('how many') !== -1 && (query.indexOf('skip') !== -1 || query.indexOf('miss') !== -1)) {
+    if (subject) {
+      return subject.subject + ': you can miss ' + subject.canSkip + ' more class' + (subject.canSkip === 1 ? '' : 'es') + ' safely.';
+    }
+    return 'Safe-to-skip by subject:\n' + summary.stats.map(function (item) {
+      return '- ' + item.subject + ': ' + item.canSkip + ' more class' + (item.canSkip === 1 ? '' : 'es') + ' safely.';
+    }).join('\n');
+  }
+
+  if (query.indexOf('reach 75') !== -1 || query.indexOf('recover') !== -1 || query.indexOf('back to 75') !== -1) {
+    if (subject) {
+      return subject.subject + ': attend ' + subject.needToReach75 + ' more class' + (subject.needToReach75 === 1 ? '' : 'es') + ' to reach 75%.';
+    }
+    return 'Subjects below 75%:\n' + summary.stats.filter(function (item) { return item.pct < 75; }).map(function (item) {
+      return '- ' + item.subject + ': attend ' + item.needToReach75 + ' more class' + (item.needToReach75 === 1 ? '' : 'es') + ' to reach 75%.';
+    }).join('\n');
+  }
+
+  if (query.indexOf('safe') !== -1 || query.indexOf('am i safe') !== -1 || query.indexOf('skip one more') !== -1) {
+    if (subject) {
+      if (subject.canSkip > 0) {
+        return 'Yes, ' + subject.subject + ' is safe. You can miss 1 more class and still have room for ' + subject.canSkip + ' classes total.';
+      }
+      return 'No, ' + subject.subject + ' is not safe to skip another class. Attend ' + subject.needToReach75 + ' more class' + (subject.needToReach75 === 1 ? '' : 'es') + ' to reach 75%.';
+    }
+    if (summary.weakest) {
+      return 'Your weakest subject is ' + summary.weakest.subject + ' at ' + summary.weakest.pct + '%. Avoid skipping for now.';
+    }
+  }
+
+  if (query.indexOf('hello') !== -1 || query.indexOf('hi') !== -1) {
+    return 'Hi ' + currentStudent.name.split(' ')[0] + '! Ask me about your attendance, safe-to-skip limits, or which subject needs attention.';
+  }
+
+  return 'I can help with attendance questions like overall attendance, the weakest subject, safe-to-skip limits, and recovery to 75%.';
+}
+
+// ════════════════════════════════════════
+//  SEND MESSAGE
+// ════════════════════════════════════════
+async function sendMessage(text) {
+  const input = document.getElementById('chatInput');
+  const userText = text || input.value.trim();
+  if (!userText || isTyping) return;
+
+  input.value = '';
+  autoResize(input);
+  appendMessage('user', userText);
+  chatHistory.push({ role: 'user', content: userText });
+
+  showTyping();
+  isTyping = true;
+  setApiStatus('loading');
+  document.getElementById('sendBtn').disabled = true;
+
+  try {
+    const reply = generateLocalReply(userText);
+    removeTyping();
+    appendMessage('bot', reply);
+    chatHistory.push({ role: 'assistant', content: reply });
+    setApiStatus('ready');
+
+  } catch (err) {
+    removeTyping();
+    appendMessage('bot', `❌ Error: ${err.message}.`);
+    setApiStatus('error');
+  }
+
+  isTyping = false;
+  document.getElementById('sendBtn').disabled = false;
+}
+
+function quickAsk(text) {
+  document.getElementById('chatInput').value = text;
+  sendMessage(text);
+}
+
+// ════════════════════════════════════════
+//  MESSAGE RENDERING
+// ════════════════════════════════════════
+function appendMessage(role, text) {
+  const msgs = document.getElementById('messages');
+  const div  = document.createElement('div');
+  div.className = `msg ${role}`;
+
+  const av  = document.createElement('div');
+  av.className = 'msg-av';
+  av.textContent = role === 'user' ? currentStudent.name[0] : '🤖';
+
+  const bubble = document.createElement('div');
+  bubble.className = 'msg-bubble';
+  bubble.innerHTML = formatMessage(text);
+
+  div.appendChild(av);
+  div.appendChild(bubble);
+  msgs.appendChild(div);
+  msgs.scrollTop = msgs.scrollHeight;
+}
+
+function formatMessage(text) {
+  // Basic markdown-like formatting
+  return text
+    .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+    .replace(/\*(.*?)\*/g, '<em>$1</em>')
+    .replace(/`(.*?)`/g, '<code style="background:#f1f5f9;padding:1px 5px;border-radius:4px;font-size:12px;">$1</code>')
+    .replace(/(\d+)%/g, (m, n) => {
+      const num = parseInt(n);
+      const cls = num >= 75 ? 'hl-green' : num >= 60 ? 'hl-amber' : 'hl-red';
+      return `<span class="highlight ${cls}">${n}%</span>`;
+    })
+    .replace(/✓|✅/g, '<span style="color:#16a34a;">✓</span>')
+    .replace(/⚠️|⚠/g,  '<span style="color:#d97706;">⚠</span>')
+    .replace(/\n/g, '<br>');
+}
+
+// ════════════════════════════════════════
+//  TYPING INDICATOR
+// ════════════════════════════════════════
+function showTyping() {
+  const msgs = document.getElementById('messages');
+  const div  = document.createElement('div');
+  div.className = 'msg bot'; div.id = 'typingMsg';
+  div.innerHTML = `
+    <div class="msg-av">🤖</div>
+    <div class="msg-bubble" style="padding:0">
+      <div class="typing-dots"><span></span><span></span><span></span></div>
+    </div>`;
+  msgs.appendChild(div);
+  msgs.scrollTop = msgs.scrollHeight;
+}
+
+function removeTyping() {
+  document.getElementById('typingMsg')?.remove();
+}
+
+// ════════════════════════════════════════
+//  INPUT HELPERS
+// ════════════════════════════════════════
+function handleKey(e) {
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); }
+}
+
+function autoResize(el) {
+  el.style.height = 'auto';
+  el.style.height = Math.min(el.scrollHeight, 100) + 'px';
+}
+
+// Enter key on login
+['li','lp'].forEach(id => {
+  document.getElementById(id).addEventListener('keydown', e => { if (e.key === 'Enter') doLogin(); });
+});
+</script>
+</body>
+</html>

@@ -1,10 +1,33 @@
 function adminDashboard(container) {
+  var attendanceStats = DB.students.map(function (student) {
+    var attendance = DB.attendance[student.id] || {};
+    var values = Object.values(attendance).flat();
+    var pct = values.length ? Math.round(values.reduce(function (a, b) { return a + b; }, 0) / values.length * 100) : 0;
+    return pct;
+  });
+  var overallAttendance = attendanceStats.length
+    ? Math.round(attendanceStats.reduce(function (a, b) { return a + b; }, 0) / attendanceStats.length)
+    : 0;
+  var lowAttendanceCount = attendanceStats.filter(function (pct) {
+    return pct < 75;
+  }).length;
   container.innerHTML = `
   <div class="stat-grid">
     <div class="stat-card"><div class="sc-icon">Students</div><div class="sc-val">${DB.students.length}</div><div class="sc-lbl">Total Students</div><div class="sc-tag tag-blue">Enrolled</div></div>
     <div class="stat-card"><div class="sc-icon">Faculty</div><div class="sc-val">${DB.users.filter(function (user) { return user.role === 'faculty'; }).length}</div><div class="sc-lbl">Faculty Members</div><div class="sc-tag tag-green">Active</div></div>
     <div class="stat-card"><div class="sc-icon">Courses</div><div class="sc-val">${DB.courses.length}</div><div class="sc-lbl">Courses</div><div class="sc-tag tag-amber">Running</div></div>
-    <div class="stat-card"><div class="sc-icon">Notices</div><div class="sc-val">${DB.notices.length}</div><div class="sc-lbl">Notices</div><div class="sc-tag tag-blue">Posted</div></div>
+    <div class="stat-card"><div class="sc-icon">Attendance</div><div class="sc-val">${overallAttendance}%</div><div class="sc-lbl">Average Attendance</div><div class="sc-tag ${overallAttendance < 75 ? 'tag-red' : 'tag-green'}">${lowAttendanceCount} below 75%</div></div>
+  </div>
+  <div class="card">
+    <div class="card-header"><h3>Quick Actions</h3></div>
+    <div class="card-body">
+      <div class="btn-row">
+        <button class="btn-sm btn-primary" onclick="navigate('adminStudents')">Manage Students</button>
+        <button class="btn-sm btn-teal" onclick="navigate('adminFaculty')">Manage Faculty</button>
+        <button class="btn-sm btn-outline" onclick="navigate('adminAttendance')">Attendance Overview</button>
+        <button class="btn-sm btn-outline" onclick="navigate('adminNotices')">Notices</button>
+      </div>
+    </div>
   </div>
   <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;">
     <div class="card">
@@ -23,6 +46,69 @@ function adminDashboard(container) {
           return `<tr><td><span class="avatar-sm av-teal">${faculty.name[0]}</span>${faculty.name}</td><td>${faculty.dept}</td><td>${(faculty.subjects || []).length}</td></tr>`;
         }).join('')}
         </tbody></table></div></div>
+  </div>`;
+}
+
+function adminAttendance(container) {
+  var students = DB.students.map(function (student) {
+    var attendance = DB.attendance[student.id] || {};
+    var subjects = Object.keys(attendance);
+    var values = Object.values(attendance).flat();
+    var pct = values.length ? Math.round(values.reduce(function (a, b) { return a + b; }, 0) / values.length * 100) : 0;
+    var subjectChips = subjects.length ? subjects.map(function (subject) {
+      var days = attendance[subject] || [];
+      var subjectPct = days.length ? Math.round(days.reduce(function (a, b) { return a + b; }, 0) / days.length * 100) : 0;
+      return `<span class="badge ${subjectPct < 75 ? 'b-amber' : 'b-green'}" style="margin:2px 4px 2px 0;">${subject} ${subjectPct}%</span>`;
+    }).join('') : '<span class="badge b-gray">No attendance data</span>';
+
+    return {
+      student: student,
+      pct: pct,
+      subjectChips: subjectChips,
+      sessions: values.length,
+    };
+  });
+  var averageAttendance = students.length
+    ? Math.round(students.map(function (item) { return item.pct; }).reduce(function (a, b) { return a + b; }, 0) / students.length)
+    : 0;
+  var trackedSubjects = Object.keys(DB.attendance).reduce(function (acc, sid) {
+    var studentAttendance = DB.attendance[sid] || {};
+    Object.keys(studentAttendance).forEach(function (subject) {
+      if (acc.indexOf(subject) === -1) acc.push(subject);
+    });
+    return acc;
+  }, []);
+
+  container.innerHTML = `
+  <div class="stat-grid">
+    <div class="stat-card"><div class="sc-icon">Students</div><div class="sc-val">${students.length}</div><div class="sc-lbl">Attendance Records</div><div class="sc-tag tag-blue">Tracked</div></div>
+    <div class="stat-card"><div class="sc-icon">Avg</div><div class="sc-val">${averageAttendance}%</div><div class="sc-lbl">Average Attendance</div><div class="sc-tag ${averageAttendance < 75 ? 'tag-red' : 'tag-green'}">${averageAttendance < 75 ? 'Watch List' : 'Healthy'}</div></div>
+    <div class="stat-card"><div class="sc-icon">Low</div><div class="sc-val">${students.filter(function (item) { return item.pct < 75; }).length}</div><div class="sc-lbl">Below 75%</div><div class="sc-tag tag-amber">Needs Attention</div></div>
+    <div class="stat-card"><div class="sc-icon">Sub</div><div class="sc-val">${trackedSubjects.length}</div><div class="sc-lbl">Tracked Subjects</div><div class="sc-tag tag-blue">Active</div></div>
+  </div>
+  <div class="card">
+    <div class="card-header">
+      <h3>Student Attendance Overview</h3>
+      <button class="btn-sm btn-outline" onclick="navigate('adminDashboard')">Back to Dashboard</button>
+    </div>
+    <div class="card-body" style="padding:0">
+      <table class="tbl">
+        <thead><tr><th>#</th><th>Student</th><th>ID</th><th>Dept</th><th>Sessions</th><th>Attendance</th><th>Subject Summary</th></tr></thead>
+        <tbody>
+          ${students.map(function (item, index) {
+            return `<tr>
+              <td>${index + 1}</td>
+              <td><span class="avatar-sm av-blue">${item.student.name[0]}</span>${item.student.name}</td>
+              <td><span class="badge b-blue">${item.student.id}</span></td>
+              <td>${item.student.dept}</td>
+              <td>${item.sessions}</td>
+              <td><span class="badge ${item.pct < 75 ? 'b-red' : 'b-green'}">${item.pct}%</span></td>
+              <td>${item.subjectChips}</td>
+            </tr>`;
+          }).join('')}
+        </tbody>
+      </table>
+    </div>
   </div>`;
 }
 
