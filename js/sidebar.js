@@ -2,6 +2,7 @@ var navMenus = {
   admin: [
     { section: 'Overview' },
     { label: 'Dashboard', icon: '📊', page: 'adminDashboard' },
+    { label: 'AI Studio', icon: 'AI', page: 'aiHub' },
     { label: 'Attendance', icon: 'AT', page: 'adminAttendance' },
     { section: 'User Management' },
     { label: 'Manage Students', icon: '👨‍🎓', page: 'adminStudents' },
@@ -15,6 +16,7 @@ var navMenus = {
   faculty: [
     { section: 'Overview' },
     { label: 'Dashboard', icon: '📊', page: 'facDashboard' },
+    { label: 'AI Studio', icon: 'AI', page: 'aiHub' },
     { section: 'Teaching' },
     { label: 'My Students', icon: '👨‍🎓', page: 'facStudents' },
     { label: 'Attendance', icon: '✅', page: 'facAttendance' },
@@ -29,6 +31,7 @@ var navMenus = {
   student: [
     { section: 'Overview' },
     { label: 'Dashboard', icon: '📊', page: 'stuDashboard' },
+    { label: 'AI Studio', icon: 'AI', page: 'aiHub' },
     { section: 'Academic' },
     { label: 'Attendance', icon: '✅', page: 'stuAttendance' },
     { label: 'Marks & Grades', icon: '📈', page: 'stuMarks' },

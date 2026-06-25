@@ -1,3 +1,14 @@
+function getStartupPage() {
+  try {
+    var params = new URLSearchParams(window.location.search);
+    var page = params.get('page') || params.get('start');
+    if (page && routeHandlers && routeHandlers[page]) {
+      return page;
+    }
+  } catch (err) {}
+  return getDefaultPage();
+}
+
 function doLogin() {
   var id = document.getElementById('loginId').value.trim();
   var pass = document.getElementById('loginPass').value.trim();
@@ -25,7 +36,7 @@ function doLogin() {
   document.getElementById('loginScreen').style.display = 'none';
   document.getElementById('app').classList.add('show');
   setupSidebar();
-  navigate(getDefaultPage());
+  navigate(getStartupPage());
   document.getElementById('topDate').textContent = new Date().toLocaleDateString('en-IN', {
     weekday: 'short',
     day: 'numeric',

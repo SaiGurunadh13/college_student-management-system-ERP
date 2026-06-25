@@ -1,12 +1,17 @@
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
+const crypto = require('crypto');
 const { URL } = require('url');
 
 const ROOT = __dirname;
 const PORT = Number(process.env.PORT || 3000);
-const NVIDIA_API_KEY = process.env.NVIDIA_API_KEY || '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';
-const NVIDIA_ENDPOINT = 'https://integrate.api.nvidia.com/v1/chat/completions';
+const NVIDIA_API_KEY = process.env.NVIDIA_API_KEY;
+const NVIDIA_ENDPOINT = process.env.NVIDIA_ENDPOINT || 'https://integrate.api.nvidia.com/v1/chat/completions';
+const AI_CACHE = new Map();
+const AI_RATE_LIMIT = new Map();
+const AI_RATE_WINDOW_MS = 60 * 1000;
+const AI_RATE_MAX = Number(process.env.AI_RATE_LIMIT || 20);
 
 const MIME_TYPES = {
   '.html': 'text/html; charset=utf-8',
@@ -56,7 +61,106 @@ function readBody(req) {
   });
 }
 
-async function handleAttendanceChat(req, res) {
+function cleanMessages(messages) {
+  return Array.isArray(messages)
+    ? messages.filter((message) => message && typeof message.content === 'string' && typeof message.role === 'string').map((message) => ({
+      role: message.role,
+      content: message.content,
+    }))
+    : [];
+}
+
+function rateLimitKey(req) {
+  return (req.socket && req.socket.remoteAddress) ? req.socket.remoteAddress : 'unknown';
+}
+
+function isRateLimited(req) {
+  const key = rateLimitKey(req);
+  const now = Date.now();
+  const bucket = (AI_RATE_LIMIT.get(key) || []).filter((timestamp) => now - timestamp < AI_RATE_WINDOW_MS);
+  bucket.push(now);
+  AI_RATE_LIMIT.set(key, bucket);
+  return bucket.length > AI_RATE_MAX;
+}
+
+function cacheKey(provider, model, messages) {
+  const hash = crypto.createHash('sha1').update(JSON.stringify({
+    provider,
+    model,
+    messages,
+  })).digest('hex');
+  return provider + ':' + model + ':' + hash;
+}
+
+function buildNemotronRequest(payload) {
+  const model = payload.model || 'nvidia/llama-3.1-nemotron-nano-8b-v1';
+  const messages = cleanMessages(payload.messages);
+  const temperature = typeof payload.temperature === 'number' ? payload.temperature : 0.3;
+
+  return {
+    endpoint: NVIDIA_ENDPOINT,
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': 'Bearer ' + NVIDIA_API_KEY,
+    },
+    body: {
+      model,
+      messages: messages,
+      temperature,
+      stream: Boolean(payload.stream),
+    },
+    parse: (json) => {
+      const choice = json && Array.isArray(json.choices) ? json.choices[0] : null;
+      if (!choice) return '';
+      if (choice.message && typeof choice.message.content === 'string') return choice.message.content;
+      if (choice.delta && typeof choice.delta.content === 'string') return choice.delta.content;
+      return '';
+    },
+  };
+}
+
+async function runNemotron(payload) {
+  if (!NVIDIA_API_KEY) {
+    throw new Error('NVIDIA_API_KEY is not configured');
+  }
+
+  const config = buildNemotronRequest(payload);
+  const messages = cleanMessages(payload.messages);
+  const key = cacheKey('nvidia', payload.model || '', messages);
+  const now = Date.now();
+  const cached = AI_CACHE.get(key);
+  if (cached && now - cached.timestamp < 5 * 60 * 1000) {
+    return { reply: cached.reply, model: cached.model, provider: 'nvidia', cached: true };
+  }
+
+  const upstreamResponse = await fetch(config.endpoint, {
+    method: 'POST',
+    headers: config.headers,
+    body: JSON.stringify(config.body),
+  });
+
+  const rawText = await upstreamResponse.text();
+  if (!upstreamResponse.ok) {
+    throw new Error(rawText || ('Upstream AI provider returned ' + upstreamResponse.status));
+  }
+
+  let json;
+  try {
+    json = rawText ? JSON.parse(rawText) : {};
+  } catch (err) {
+    json = {};
+  }
+
+  const reply = config.parse(json) || json.reply || json.output || rawText;
+  AI_CACHE.set(key, {
+    timestamp: now,
+    reply: reply,
+    model: payload.model || '',
+  });
+  return { reply: reply, model: payload.model || '', provider: 'nvidia', cached: false };
+}
+
+async function handleAiChat(req, res) {
   if (req.method === 'OPTIONS') {
     send(res, 204, '');
     return;
@@ -69,8 +173,8 @@ async function handleAttendanceChat(req, res) {
     return;
   }
 
-  if (!NVIDIA_API_KEY) {
-    send(res, 500, JSON.stringify({ error: 'NVIDIA_API_KEY is not configured' }), {
+  if (isRateLimited(req)) {
+    send(res, 429, JSON.stringify({ error: 'Too many AI requests. Please slow down.' }), {
       'Content-Type': 'application/json; charset=utf-8',
     });
     return;
@@ -86,22 +190,20 @@ async function handleAttendanceChat(req, res) {
     return;
   }
 
-  const upstreamResponse = await fetch(NVIDIA_ENDPOINT, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'Authorization': 'Bearer ' + NVIDIA_API_KEY,
-    },
-    body: JSON.stringify({
-      model: payload.model || 'nvidia/llama-3.1-nemotron-nano-8b-v1',
-      messages: Array.isArray(payload.messages) ? payload.messages : [],
-    }),
-  });
+  try {
+    const result = await runNemotron(payload);
+    send(res, 200, JSON.stringify(result), {
+      'Content-Type': 'application/json; charset=utf-8',
+    });
+  } catch (err) {
+    send(res, 502, JSON.stringify({ error: err.message, provider: 'nvidia' }), {
+      'Content-Type': 'application/json; charset=utf-8',
+    });
+  }
+}
 
-  const responseText = await upstreamResponse.text();
-  send(res, upstreamResponse.status, responseText, {
-    'Content-Type': upstreamResponse.headers.get('content-type') || 'application/json; charset=utf-8',
-  });
+async function handleAttendanceChat(req, res) {
+  await handleAiChat(req, res);
 }
 
 function serveStatic(req, res, pathname) {
@@ -136,6 +238,15 @@ const server = http.createServer((req, res) => {
 
   if (requestUrl.pathname === '/api/attendance-chat') {
     handleAttendanceChat(req, res).catch((err) => {
+      send(res, 500, JSON.stringify({ error: err.message }), {
+        'Content-Type': 'application/json; charset=utf-8',
+      });
+    });
+    return;
+  }
+
+  if (requestUrl.pathname === '/api/ai/chat') {
+    handleAiChat(req, res).catch((err) => {
       send(res, 500, JSON.stringify({ error: err.message }), {
         'Content-Type': 'application/json; charset=utf-8',
       });

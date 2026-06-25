@@ -61,6 +61,29 @@ var DB = {
     { id: 'N3', title: 'Data Structures Assignment Due', body: 'Please submit the BST implementation assignment before December 20th.', date: '2024-12-05', from: 'Dr. Priya Sharma', type: 'assignment' },
   ],
   courses: ['Data Structures', 'DBMS', 'Digital Circuits', 'Signals & Systems', 'Mathematics III'],
+  academicCalendar: [
+    { id: 'CAL1', date: '2026-07-01', title: 'Semester Commencement', category: 'academic', audience: 'All', details: 'Academic activity resumes for the odd semester.', keywords: ['semester', 'commencement', 'classes'] },
+    { id: 'CAL2', date: '2026-07-12', title: 'Internal Exam 1', category: 'exam', audience: 'All', details: 'First internal assessment for all departments.', keywords: ['internal exam', 'assessment', 'exam'] },
+    { id: 'CAL3', date: '2026-08-15', title: 'Independence Day Holiday', category: 'holiday', audience: 'All', details: 'University remains closed for the national holiday.', keywords: ['holiday', 'independence', 'closed'] },
+    { id: 'CAL4', date: '2026-09-05', title: "Teacher's Day Celebration", category: 'event', audience: 'All', details: 'Departments host special events and student activities.', keywords: ['event', 'teacher', 'celebration'] },
+    { id: 'CAL5', date: '2026-09-20', title: 'Internal Exam 2', category: 'exam', audience: 'All', details: 'Second internal assessment begins for all students.', keywords: ['internal exam', 'assessment', 'exam'] },
+    { id: 'CAL6', date: '2026-10-10', title: 'Semester End Revision Week', category: 'academic', audience: 'All', details: 'Faculty-led revision sessions and practice tests.', keywords: ['revision', 'practice', 'semester end'] },
+    { id: 'CAL7', date: '2026-11-05', title: 'End Semester Exams', category: 'exam', audience: 'All', details: 'University end semester exams begin.', keywords: ['end semester', 'exam', 'timetable'] },
+    { id: 'CAL8', date: '2026-11-28', title: 'Last Working Day', category: 'academic', audience: 'All', details: 'Final working day before semester break.', keywords: ['last working day', 'holiday', 'semester break'] },
+  ],
+  resourceUsage: [
+    { id: 'RES1', name: 'Main Lecture Hall', type: 'Classroom', capacity: 120, usage: 86, peak: '10:00-12:00', remarks: 'High occupancy during core subjects.' },
+    { id: 'RES2', name: 'CS Lab 1', type: 'Lab', capacity: 40, usage: 91, peak: '13:00-16:00', remarks: 'Near full utilization on weekdays.' },
+    { id: 'RES3', name: 'ECE Lab', type: 'Lab', capacity: 36, usage: 67, peak: '11:00-14:00', remarks: 'Moderate usage with free slots on Fridays.' },
+    { id: 'RES4', name: 'Seminar Room', type: 'Room', capacity: 60, usage: 38, peak: '09:00-11:00', remarks: 'Underused outside review sessions.' },
+  ],
+  feedbackForms: [
+    { id: 'FB1', department: 'CSE', text: 'The labs are useful but the Wi-Fi is unstable and some rooms need better projectors.' },
+    { id: 'FB2', department: 'ECE', text: 'Teachers explain concepts clearly. A few more practice sessions would help before exams.' },
+    { id: 'FB3', department: 'CSE', text: 'Assignments are good, but feedback is slow and the timetable is too crowded.' },
+    { id: 'FB4', department: 'ECE', text: 'The campus support team is responsive and the new lab equipment is excellent.' },
+  ],
+  aiReports: [],
   idCounter: 1000,
 };
 

@@ -1,5 +1,6 @@
 registerRoutes({
   adminDashboard: adminDashboard,
+  aiHub: aiHub,
   adminAttendance: adminAttendance,
   adminStudents: adminStudents,
   adminFaculty: adminFaculty,

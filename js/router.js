@@ -1,5 +1,6 @@
 var routeTitles = {
   adminDashboard: 'Dashboard',
+  aiHub: 'AI Studio',
   adminStudents: 'Student Management',
   adminFaculty: 'Faculty Management',
   adminCourses: 'Courses',

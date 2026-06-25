@@ -10,6 +10,7 @@ UniERP is a browser-based college management system for admins, faculty, and stu
 - Admin dashboard for managing students, faculty, and courses
 - Faculty tools for attendance, marks, assignments, and quizzes
 - Student dashboard for attendance, marks, assignments, quizzes, and notices
+- AI Studio with student, faculty, admin, and calendar intelligence tools
 - Shared notices and profile pages
 - Modal dialogs and toast notifications for in-app actions
 - Seed data included for quick demo access
@@ -26,6 +27,7 @@ UniERP is a browser-based college management system for admins, faculty, and stu
 ## Project Structure
 
 - `index.html` - App shell and script loading order
+- `uni_erp_ai.html` - Direct launcher for the AI Studio
 - `css/app.css` - Shared styles and layout
 - `js/data.js` - Seed data and shared helpers
 - `js/ui.js` - Modal and toast helpers
@@ -36,6 +38,7 @@ UniERP is a browser-based college management system for admins, faculty, and stu
 - `js/admin.js` - Admin management screens
 - `js/faculty.js` - Faculty dashboards and tools
 - `js/student.js` - Student dashboards and tools
+- `js/ai.js` - AI Studio dashboards, reports, chat, and exports
 - `js/app.js` - App bootstrap and route registration
 
 ## Run Locally
@@ -49,4 +52,5 @@ UniERP is a browser-based college management system for admins, faculty, and stu
 
 - The app uses in-memory sample data, so changes reset when the page reloads.
 - The attendance chatbot routes through the local Node server at `http://localhost:3000/api/attendance-chat`, which forwards requests to NVIDIA.
+- The AI Studio routes through `http://localhost:3000/api/ai/chat` and uses NVIDIA Nemotron via `NVIDIA_API_KEY`.
 - `MODULES.md` contains a module ownership map for parallel development.
